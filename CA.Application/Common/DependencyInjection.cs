@@ -1,6 +1,8 @@
+using System.Reflection;
+using CA.Application.Abstractions.Messaging;
 using CA.Application.Behaviors;
+using CA.Application.Common.Messaging;
 using FluentValidation;
-using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CA.Application.Common;
@@ -11,17 +13,40 @@ public static class DependencyInjection
     {
         var assembly = typeof(DependencyInjection).Assembly;
 
-        services.AddMediatR(configuration =>
-        {
-            configuration.RegisterServicesFromAssembly(assembly);
-            configuration.AddOpenBehavior(typeof(LoggingBehavior<,>));
-            configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
-            configuration.AddOpenBehavior(typeof(PerformanceBehavior<,>));
-            configuration.AddOpenBehavior(typeof(TransactionBehavior<,>));
-        });
+        services.AddScoped<ICommandDispatcher, CommandDispatcher>();
+        services.AddScoped<IQueryDispatcher, QueryDispatcher>();
+
+        services.AddScoped(typeof(IApplicationPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+        services.AddScoped(typeof(IApplicationPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddScoped(typeof(IApplicationPipelineBehavior<,>), typeof(PerformanceBehavior<,>));
+        services.AddScoped(typeof(IApplicationPipelineBehavior<,>), typeof(TransactionBehavior<,>));
+
+        services.RegisterHandlersFromAssembly(assembly);
 
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
         return services;
+    }
+
+    private static void RegisterHandlersFromAssembly(this IServiceCollection services, Assembly assembly)
+    {
+        var handlerTypes = assembly
+            .DefinedTypes
+            .Where(type => type is { IsAbstract: false, IsInterface: false })
+            .Select(type => type.AsType());
+
+        foreach (var handlerType in handlerTypes)
+        {
+            var handlerInterfaces = handlerType
+                .GetInterfaces()
+                .Where(type => type.IsGenericType
+                    && (type.GetGenericTypeDefinition() == typeof(ICommandHandler<,>)
+                        || type.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)));
+
+            foreach (var handlerInterface in handlerInterfaces)
+            {
+                services.AddScoped(handlerInterface, handlerType);
+            }
+        }
     }
 }

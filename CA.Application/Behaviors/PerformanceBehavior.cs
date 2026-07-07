@@ -1,10 +1,10 @@
 using System.Diagnostics;
-using MediatR;
+using CA.Application.Abstractions.Messaging;
 using Microsoft.Extensions.Logging;
 
 namespace CA.Application.Behaviors;
 
-public sealed class PerformanceBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+public sealed class PerformanceBehavior<TRequest, TResponse> : IApplicationPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     private readonly ILogger<PerformanceBehavior<TRequest, TResponse>> _logger;

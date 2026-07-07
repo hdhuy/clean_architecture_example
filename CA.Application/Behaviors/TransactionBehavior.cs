@@ -1,9 +1,9 @@
 using CA.Application.Abstractions.Data;
-using MediatR;
+using CA.Application.Abstractions.Messaging;
 
 namespace CA.Application.Behaviors;
 
-public sealed class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+public sealed class TransactionBehavior<TRequest, TResponse> : IApplicationPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     private readonly ITransactionManager _transactionManager;

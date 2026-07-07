@@ -1,18 +1,18 @@
 using CA.Application.Abstractions.Authentication;
 using CA.Application.Abstractions.Common;
+using CA.Application.Abstractions.Messaging;
 using CA.Application.Abstractions.Repositories;
 using CA.Application.Features.Authentication.Login;
 using CA.Domain.Common;
 using CA.Domain.Entities;
 using CA.Domain.Enums;
 using CA.Domain.Interfaces;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CA.Application.Features.Authentication.RefreshToken;
 
-public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, Result<RefreshTokenResponse>>
+public sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, Result<RefreshTokenResponse>>
 {
     private static readonly Error InvalidRefreshToken = Error.Unauthorized(
         "Authentication.InvalidRefreshToken",

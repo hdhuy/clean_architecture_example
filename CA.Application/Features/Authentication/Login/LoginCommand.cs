@@ -1,7 +1,7 @@
 using CA.Domain.Common;
-using MediatR;
+using CA.Application.Abstractions.Messaging;
 
 namespace CA.Application.Features.Authentication.Login;
 
 public sealed record LoginCommand(string Email, string Password, string? IpAddress, string? UserAgent)
-    : IRequest<Result<LoginResponse>>;
+    : ICommand<Result<LoginResponse>>;

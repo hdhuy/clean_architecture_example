@@ -1,17 +1,17 @@
 using CA.Application.Abstractions.Authentication;
 using CA.Application.Abstractions.Common;
+using CA.Application.Abstractions.Messaging;
 using CA.Application.Abstractions.Repositories;
 using CA.Domain.Common;
 using CA.Domain.Entities;
 using CA.Domain.Interfaces;
 using CA.Domain.ValueObjects;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CA.Application.Features.Authentication.Register;
 
-public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Result<RegisterResponse>>
+public sealed class RegisterCommandHandler : ICommandHandler<RegisterCommand, Result<RegisterResponse>>
 {
     private static readonly Error EmailAlreadyRegistered = Error.Conflict(
         "Authentication.EmailAlreadyRegistered",

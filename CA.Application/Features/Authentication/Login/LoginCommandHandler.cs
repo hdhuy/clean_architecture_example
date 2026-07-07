@@ -1,17 +1,17 @@
 using CA.Application.Abstractions.Authentication;
 using CA.Application.Abstractions.Common;
+using CA.Application.Abstractions.Messaging;
 using CA.Application.Abstractions.Repositories;
 using CA.Domain.Common;
 using CA.Domain.Entities;
 using CA.Domain.Interfaces;
 using CA.Domain.ValueObjects;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CA.Application.Features.Authentication.Login;
 
-public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, Result<LoginResponse>>
+public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, Result<LoginResponse>>
 {
     private static readonly Error InvalidCredentials = Error.Unauthorized(
         "Authentication.InvalidCredentials",

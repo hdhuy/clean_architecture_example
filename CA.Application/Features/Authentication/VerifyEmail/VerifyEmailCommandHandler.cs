@@ -1,14 +1,14 @@
 using CA.Application.Abstractions.Authentication;
 using CA.Application.Abstractions.Common;
+using CA.Application.Abstractions.Messaging;
 using CA.Application.Abstractions.Repositories;
 using CA.Domain.Common;
 using CA.Domain.Interfaces;
-using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace CA.Application.Features.Authentication.VerifyEmail;
 
-public sealed class VerifyEmailCommandHandler : IRequestHandler<VerifyEmailCommand, Result<VerifyEmailResponse>>
+public sealed class VerifyEmailCommandHandler : ICommandHandler<VerifyEmailCommand, Result<VerifyEmailResponse>>
 {
     private static readonly Error InvalidToken = Error.Validation(
         "Authentication.InvalidEmailVerificationToken",

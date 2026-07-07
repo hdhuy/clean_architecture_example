@@ -1,13 +1,17 @@
 using System.Reflection;
+using System.Collections.Concurrent;
+using System.Linq.Expressions;
+using CA.Application.Abstractions.Messaging;
 using CA.Domain.Common;
 using FluentValidation;
-using MediatR;
 
 namespace CA.Application.Behaviors;
 
-public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+public sealed class ValidationBehavior<TRequest, TResponse> : IApplicationPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
+    private static readonly ConcurrentDictionary<Type, Func<Error[], TResponse>> FailureFactories = new();
+
     private readonly IEnumerable<IValidator<TRequest>> _validators;
 
     public ValidationBehavior(IEnumerable<IValidator<TRequest>> validators)
@@ -49,12 +53,19 @@ public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<
             throw new ValidationException(errors.Select(error => new FluentValidation.Results.ValidationFailure(error.Code, error.Description)));
         }
 
-        var failure = responseType
-            .GetMethod(nameof(Result<object>.Failure), BindingFlags.Public | BindingFlags.Static, [typeof(Error[])])
-            ?.Invoke(null, [errors]);
+        var factory = FailureFactories.GetOrAdd(responseType, CreateFailureFactory);
+        return factory(errors);
+    }
 
-        return failure is TResponse response
-            ? response
-            : throw new InvalidOperationException($"Unable to create validation failure for {responseType.Name}.");
+    private static Func<Error[], TResponse> CreateFailureFactory(Type responseType)
+    {
+        var failureMethod = responseType
+            .GetMethod(nameof(Result<object>.Failure), BindingFlags.Public | BindingFlags.Static, [typeof(Error[])])
+            ?? throw new InvalidOperationException($"Unable to create validation failure for {responseType.Name}.");
+
+        var errorsParameter = Expression.Parameter(typeof(Error[]), "errors");
+        var call = Expression.Call(failureMethod, errorsParameter);
+        var convert = Expression.Convert(call, typeof(TResponse));
+        return Expression.Lambda<Func<Error[], TResponse>>(convert, errorsParameter).Compile();
     }
 }
