@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="CA.Api/CA.Api.csproj" />
+  <Project Path="CA.Application/CA.Application.csproj" />
+  <Project Path="CA.Domain/CA.Domain.csproj" />
+  <Project Path="CA.Infrastructure/CA.Infrastructure.csproj" />
+</Solution>
