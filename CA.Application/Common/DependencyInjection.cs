@@ -41,7 +41,8 @@ public static class DependencyInjection
                 .GetInterfaces()
                 .Where(type => type.IsGenericType
                     && (type.GetGenericTypeDefinition() == typeof(ICommandHandler<,>)
-                        || type.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)));
+                        || type.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)
+                        || type.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>)));
 
             foreach (var handlerInterface in handlerInterfaces)
             {

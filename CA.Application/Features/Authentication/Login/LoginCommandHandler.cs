@@ -17,7 +17,7 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, Result<L
         "Authentication.InvalidCredentials",
         "The email or password is invalid.");
 
-    private readonly IUserRepository _users;
+    private readonly IAccountRepository _accounts;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtService _jwtService;
     private readonly IRefreshTokenService _refreshTokenService;
@@ -27,7 +27,7 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, Result<L
     private readonly ILogger<LoginCommandHandler> _logger;
 
     public LoginCommandHandler(
-        IUserRepository users,
+        IAccountRepository accounts,
         IPasswordHasher passwordHasher,
         IJwtService jwtService,
         IRefreshTokenService refreshTokenService,
@@ -36,7 +36,7 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, Result<L
         IOptions<AuthenticationOptions> options,
         ILogger<LoginCommandHandler> logger)
     {
-        _users = users;
+        _accounts = accounts;
         _passwordHasher = passwordHasher;
         _jwtService = jwtService;
         _refreshTokenService = refreshTokenService;
@@ -49,9 +49,9 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, Result<L
     public async Task<Result<LoginResponse>> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
         var email = Email.Create(request.Email);
-        var user = await _users.GetByEmailAsync(email, cancellationToken).ConfigureAwait(false);
+        var account = await _accounts.GetByEmailAsync(email, cancellationToken).ConfigureAwait(false);
 
-        if (user is null || user.IsDeleted)
+        if (account is null || account.IsDeleted)
         {
             // A fake BCrypt verification keeps unknown-account responses closer to real-account timing.
             _passwordHasher.VerifyPassword(request.Password, _options.FakePasswordHash);
@@ -59,33 +59,33 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, Result<L
             return Result<LoginResponse>.Failure(InvalidCredentials);
         }
 
-        if (!user.CanAuthenticate(_dateTimeProvider.UtcNow))
+        if (!account.CanAuthenticate(_dateTimeProvider.UtcNow))
         {
-            _logger.LogWarning("Login blocked for user {UserId} from {IpAddress}", user.Id.Value, request.IpAddress);
+            _logger.LogWarning("Login blocked for account {AccountId} from {IpAddress}", account.Id.Value, request.IpAddress);
             return Result<LoginResponse>.Failure(InvalidCredentials);
         }
 
-        if (!_passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
+        if (!_passwordHasher.VerifyPassword(request.Password, account.PasswordHash))
         {
-            user.RegisterFailedLogin(
+            account.RegisterFailedLogin(
                 _dateTimeProvider.UtcNow,
                 _options.MaxFailedLoginAttempts,
                 TimeSpan.FromMinutes(_options.LockoutMinutes));
 
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            _logger.LogWarning("Login failed for user {UserId} from {IpAddress}", user.Id.Value, request.IpAddress);
+            _logger.LogWarning("Login failed for account {AccountId} from {IpAddress}", account.Id.Value, request.IpAddress);
             return Result<LoginResponse>.Failure(InvalidCredentials);
         }
 
-        var jwt = _jwtService.GenerateAccessToken(user);
-        var refreshToken = CreateRefreshToken(user, request.IpAddress);
+        var jwt = _jwtService.GenerateAccessToken(account);
+        var refreshToken = CreateRefreshToken(account, request.IpAddress);
 
-        user.RecordSuccessfulLogin(_dateTimeProvider.UtcNow, request.IpAddress);
-        user.AddRefreshToken(refreshToken.Entity);
+        account.RecordSuccessfulLogin(_dateTimeProvider.UtcNow, request.IpAddress);
+        account.AddRefreshToken(refreshToken.Entity);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        _logger.LogInformation("Login succeeded for user {UserId} from {IpAddress}", user.Id.Value, request.IpAddress);
+        _logger.LogInformation("Login succeeded for account {AccountId} from {IpAddress}", account.Id.Value, request.IpAddress);
 
         return Result<LoginResponse>.Success(new LoginResponse(
             jwt.AccessToken,
@@ -95,12 +95,12 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, Result<L
             "Bearer"));
     }
 
-    private (CA.Domain.Entities.RefreshToken Entity, string RawToken) CreateRefreshToken(User user, string? ipAddress)
+    private (CA.Domain.Entities.RefreshToken Entity, string RawToken) CreateRefreshToken(Account account, string? ipAddress)
     {
         var rawToken = _refreshTokenService.GenerateToken();
         var tokenHash = _refreshTokenService.HashToken(rawToken);
         var entity = CA.Domain.Entities.RefreshToken.Create(
-            user.Id,
+            account.Id,
             tokenHash,
             _dateTimeProvider.UtcNow.AddDays(_options.RefreshTokenDaysToLive));
 

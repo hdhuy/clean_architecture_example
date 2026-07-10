@@ -8,7 +8,7 @@ namespace CA.Domain.Events;
 /// Raised whenever a refresh token is revoked for audit and security workflows.
 /// </summary>
 public sealed record RefreshTokenRevokedDomainEvent(
-    UserId UserId,
+    AccountId AccountId,
     Guid RefreshTokenId,
     RefreshTokenRevocationReason Reason,
     DateTime OccurredOnUtc)

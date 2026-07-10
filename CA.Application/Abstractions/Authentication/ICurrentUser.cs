@@ -6,7 +6,7 @@ public interface ICurrentUser
 {
     bool IsAuthenticated { get; }
 
-    UserId? UserId { get; }
+    AccountId? AccountId { get; }
 
     string? Email { get; }
 

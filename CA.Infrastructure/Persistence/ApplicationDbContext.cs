@@ -13,17 +13,17 @@ public sealed class ApplicationDbContext : DbContext, IApplicationDbContext, IUn
     {
     }
 
-    public DbSet<User> Users => Set<User>();
+    public DbSet<Account> Accounts => Set<Account>();
 
     public DbSet<Role> Roles => Set<Role>();
 
-    public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<AccountRole> AccountRoles => Set<AccountRole>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
 
-    IQueryable<User> IApplicationDbContext.Users => Users;
+    IQueryable<Account> IApplicationDbContext.Accounts => Accounts;
 
     IQueryable<Role> IApplicationDbContext.Roles => Roles;
 

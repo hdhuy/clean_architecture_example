@@ -18,7 +18,7 @@ public sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCom
         "Authentication.InvalidRefreshToken",
         "The refresh token is invalid.");
 
-    private readonly IUserRepository _users;
+    private readonly IAccountRepository _accounts;
     private readonly IRefreshTokenService _refreshTokenService;
     private readonly IJwtService _jwtService;
     private readonly IDateTimeProvider _dateTimeProvider;
@@ -27,7 +27,7 @@ public sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCom
     private readonly ILogger<RefreshTokenCommandHandler> _logger;
 
     public RefreshTokenCommandHandler(
-        IUserRepository users,
+        IAccountRepository accounts,
         IRefreshTokenService refreshTokenService,
         IJwtService jwtService,
         IDateTimeProvider dateTimeProvider,
@@ -35,7 +35,7 @@ public sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCom
         IOptions<AuthenticationOptions> options,
         ILogger<RefreshTokenCommandHandler> logger)
     {
-        _users = users;
+        _accounts = accounts;
         _refreshTokenService = refreshTokenService;
         _jwtService = jwtService;
         _dateTimeProvider = dateTimeProvider;
@@ -47,10 +47,10 @@ public sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCom
     public async Task<Result<RefreshTokenResponse>> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
     {
         var incomingHash = _refreshTokenService.HashToken(request.RefreshToken);
-        var user = await _users.GetByRefreshTokenHashAsync(incomingHash, cancellationToken).ConfigureAwait(false);
-        var existingToken = user?.RefreshTokens.FirstOrDefault(token => token.TokenHash == incomingHash);
+        var account = await _accounts.GetByRefreshTokenHashAsync(incomingHash, cancellationToken).ConfigureAwait(false);
+        var existingToken = account?.RefreshTokens.FirstOrDefault(token => token.TokenHash == incomingHash);
 
-        if (user is null || existingToken is null || user.IsDeleted)
+        if (account is null || existingToken is null || account.IsDeleted)
         {
             _logger.LogWarning("Refresh token rejected from {IpAddress}", request.IpAddress);
             return Result<RefreshTokenResponse>.Failure(InvalidRefreshToken);
@@ -58,30 +58,30 @@ public sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCom
 
         if (existingToken.RevokedAtUtc is not null)
         {
-            RevokeActiveRefreshTokens(user, request.IpAddress);
+            RevokeActiveRefreshTokens(account, request.IpAddress);
             await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            _logger.LogCritical("Refresh token reuse detected for user {UserId} from {IpAddress}", user.Id.Value, request.IpAddress);
+            _logger.LogCritical("Refresh token reuse detected for account {AccountId} from {IpAddress}", account.Id.Value, request.IpAddress);
             return Result<RefreshTokenResponse>.Failure(InvalidRefreshToken);
         }
 
-        if (!existingToken.IsActive(_dateTimeProvider.UtcNow) || !user.CanAuthenticate(_dateTimeProvider.UtcNow))
+        if (!existingToken.IsActive(_dateTimeProvider.UtcNow) || !account.CanAuthenticate(_dateTimeProvider.UtcNow))
         {
-            _logger.LogWarning("Inactive refresh token rejected for user {UserId} from {IpAddress}", user.Id.Value, request.IpAddress);
+            _logger.LogWarning("Inactive refresh token rejected for account {AccountId} from {IpAddress}", account.Id.Value, request.IpAddress);
             return Result<RefreshTokenResponse>.Failure(InvalidRefreshToken);
         }
 
         var rawRefreshToken = _refreshTokenService.GenerateToken();
         var newRefreshTokenHash = _refreshTokenService.HashToken(rawRefreshToken);
         var newRefreshToken = CA.Domain.Entities.RefreshToken.Create(
-            user.Id,
+            account.Id,
             newRefreshTokenHash,
             _dateTimeProvider.UtcNow.AddDays(_options.RefreshTokenDaysToLive));
 
         existingToken.Revoke(RefreshTokenRevocationReason.Rotated, _dateTimeProvider.UtcNow);
 
-        user.AddRefreshToken(newRefreshToken);
+        account.AddRefreshToken(newRefreshToken);
 
-        var jwt = _jwtService.GenerateAccessToken(user);
+        var jwt = _jwtService.GenerateAccessToken(account);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result<RefreshTokenResponse>.Success(new RefreshTokenResponse(
@@ -92,9 +92,9 @@ public sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCom
             "Bearer"));
     }
 
-    private void RevokeActiveRefreshTokens(User user, string? ipAddress)
+    private void RevokeActiveRefreshTokens(Account account, string? ipAddress)
     {
-        foreach (var token in user.RefreshTokens.Where(token => token.IsActive(_dateTimeProvider.UtcNow)))
+        foreach (var token in account.RefreshTokens.Where(token => token.IsActive(_dateTimeProvider.UtcNow)))
         {
             token.Revoke(RefreshTokenRevocationReason.Reused, _dateTimeProvider.UtcNow);
         }

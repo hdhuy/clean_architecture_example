@@ -4,7 +4,7 @@ namespace CA.Application.Abstractions.Data;
 
 public interface IApplicationDbContext
 {
-    IQueryable<User> Users { get; }
+    IQueryable<Account> Accounts { get; }
 
     IQueryable<Role> Roles { get; }
 }

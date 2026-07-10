@@ -1,6 +1,6 @@
 namespace CA.Domain.Enums;
 
-public enum AccountStatus
+public enum AccountStatus : byte
 {
     PendingVerification = 0,
     Active = 1,

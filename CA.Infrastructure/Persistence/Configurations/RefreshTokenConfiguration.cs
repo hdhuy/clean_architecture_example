@@ -16,8 +16,8 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
         builder.Property(refreshToken => refreshToken.Id)
             .ValueGeneratedNever();
 
-        builder.Property(refreshToken => refreshToken.UserId)
-            .HasConversion(userId => userId.Value, value => new UserId(value))
+        builder.Property(refreshToken => refreshToken.AccountId)
+            .HasConversion(accountId => accountId.Value, value => new AccountId(value))
             .IsRequired();
 
         builder.Property(refreshToken => refreshToken.TokenHash)
@@ -25,16 +25,16 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
             .IsRequired();
 
         builder.Property(refreshToken => refreshToken.RevocationReason)
-            .HasConversion<string>()
-            .HasMaxLength(50);
+            .HasConversion<short>()
+            .HasColumnType("smallint");
 
         builder.HasIndex(refreshToken => refreshToken.TokenHash).IsUnique();
-        builder.HasIndex(refreshToken => new { refreshToken.UserId, refreshToken.ExpiresAtUtc });
+        builder.HasIndex(refreshToken => new { refreshToken.AccountId, refreshToken.ExpiresAtUtc });
 
-        builder.HasOne(refreshToken => refreshToken.User)
-            .WithMany(user => user.RefreshTokens)
-            .HasForeignKey(refreshToken => refreshToken.UserId);
+        builder.HasOne(refreshToken => refreshToken.Account)
+            .WithMany(account => account.RefreshTokens)
+            .HasForeignKey(refreshToken => refreshToken.AccountId);
 
-        builder.HasQueryFilter(refreshToken => !refreshToken.User!.IsDeleted);
+        builder.HasQueryFilter(refreshToken => !refreshToken.Account!.IsDeleted);
     }
 }

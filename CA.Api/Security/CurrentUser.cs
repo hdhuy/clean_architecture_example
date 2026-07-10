@@ -15,12 +15,12 @@ public sealed class CurrentUser : ICurrentUser
 
     public bool IsAuthenticated => _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true;
 
-    public UserId? UserId
+    public AccountId? AccountId
     {
         get
         {
             var value = _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
-            return Guid.TryParse(value, out var userId) ? new UserId(userId) : null;
+            return Guid.TryParse(value, out var accountId) ? new AccountId(accountId) : null;
         }
     }
 

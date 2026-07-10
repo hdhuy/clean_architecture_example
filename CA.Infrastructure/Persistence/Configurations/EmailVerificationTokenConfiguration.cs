@@ -15,8 +15,8 @@ public sealed class EmailVerificationTokenConfiguration : IEntityTypeConfigurati
         builder.Property(token => token.Id)
             .ValueGeneratedNever();
 
-        builder.Property(token => token.UserId)
-            .HasConversion(userId => userId.Value, value => new UserId(value))
+        builder.Property(token => token.AccountId)
+            .HasConversion(accountId => accountId.Value, value => new AccountId(value))
             .IsRequired();
 
         builder.Property(token => token.TokenHash)
@@ -24,12 +24,12 @@ public sealed class EmailVerificationTokenConfiguration : IEntityTypeConfigurati
             .IsRequired();
 
         builder.HasIndex(token => token.TokenHash).IsUnique();
-        builder.HasIndex(token => new { token.UserId, token.ExpiresAtUtc });
+        builder.HasIndex(token => new { token.AccountId, token.ExpiresAtUtc });
 
-        builder.HasOne(token => token.User)
+        builder.HasOne(token => token.Account)
             .WithMany()
-            .HasForeignKey(token => token.UserId);
+            .HasForeignKey(token => token.AccountId);
 
-        builder.HasQueryFilter(token => !token.User!.IsDeleted);
+        builder.HasQueryFilter(token => !token.Account!.IsDeleted);
     }
 }

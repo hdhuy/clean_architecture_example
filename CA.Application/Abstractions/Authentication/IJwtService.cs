@@ -4,5 +4,5 @@ namespace CA.Application.Abstractions.Authentication;
 
 public interface IJwtService
 {
-    TokenPair GenerateAccessToken(User user);
+    TokenPair GenerateAccessToken(Account account);
 }

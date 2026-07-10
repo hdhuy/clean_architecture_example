@@ -43,7 +43,7 @@ public sealed class VerifyEmailCommandHandler : ICommandHandler<VerifyEmailComma
         var tokenHash = _tokenService.HashToken(request.Token);
         var token = await _tokens.GetByTokenHashAsync(tokenHash, cancellationToken).ConfigureAwait(false);
 
-        if (token?.User is null || token.User.IsDeleted || token.IsVerified)
+        if (token?.Account is null || token.Account.IsDeleted || token.IsVerified)
         {
             return Result<VerifyEmailResponse>.Failure(InvalidToken);
         }
@@ -54,16 +54,16 @@ public sealed class VerifyEmailCommandHandler : ICommandHandler<VerifyEmailComma
         }
 
         token.MarkVerified(_dateTimeProvider.UtcNow);
-        token.User.VerifyEmail();
+        token.Account.VerifyEmail();
 
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        _logger.LogInformation("Email verified for user {UserId}", token.UserId.Value);
+        _logger.LogInformation("Email verified for account {AccountId}", token.AccountId.Value);
 
         return Result<VerifyEmailResponse>.Success(new VerifyEmailResponse(
-            token.User.Id.Value,
-            token.User.Email.Value,
-            token.User.DisplayName,
-            token.User.Status.ToString()));
+            token.Account.Id.Value,
+            token.Account.Email.Value,
+            token.Account.DisplayName,
+            token.Account.Status.ToString()));
     }
 }

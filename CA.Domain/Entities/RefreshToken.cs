@@ -13,15 +13,15 @@ public sealed class RefreshToken : Entity<Guid>
         TokenHash = string.Empty;
     }
 
-    private RefreshToken(Guid id, UserId userId, string tokenHash, DateTime expiresAtUtc)
+    private RefreshToken(Guid id, AccountId accountId, string tokenHash, DateTime expiresAtUtc)
         : base(id)
     {
-        UserId = userId;
+        AccountId = accountId;
         TokenHash = tokenHash;
         ExpiresAtUtc = expiresAtUtc;
     }
 
-    public UserId UserId { get; private set; }
+    public AccountId AccountId { get; private set; }
 
     public string TokenHash { get; private set; }
 
@@ -31,14 +31,14 @@ public sealed class RefreshToken : Entity<Guid>
 
     public RefreshTokenRevocationReason? RevocationReason { get; private set; }
 
-    public User? User { get; private set; }
+    public Account? Account { get; private set; }
 
     public bool IsExpired(DateTime utcNow) => utcNow >= ExpiresAtUtc;
 
     public bool IsActive(DateTime utcNow) => RevokedAtUtc is null && !IsExpired(utcNow);
 
-    public static RefreshToken Create(UserId userId, string tokenHash, DateTime expiresAtUtc)
-        => new(Guid.CreateVersion7(), userId, tokenHash, expiresAtUtc);
+    public static RefreshToken Create(AccountId accountId, string tokenHash, DateTime expiresAtUtc)
+        => new(Guid.CreateVersion7(), accountId, tokenHash, expiresAtUtc);
 
     public void Revoke(RefreshTokenRevocationReason reason, DateTime revokedAtUtc)
     {
@@ -50,6 +50,6 @@ public sealed class RefreshToken : Entity<Guid>
         RevokedAtUtc = revokedAtUtc;
         RevocationReason = reason;
 
-        RaiseDomainEvent(new RefreshTokenRevokedDomainEvent(UserId, Id, reason, revokedAtUtc));
+        RaiseDomainEvent(new RefreshTokenRevokedDomainEvent(AccountId, Id, reason, revokedAtUtc));
     }
 }

@@ -46,13 +46,13 @@ public sealed class AuditableEntitySaveChangesInterceptor : SaveChangesIntercept
             if (entry.State == EntityState.Added)
             {
                 entity.CreatedAtUtc = _dateTimeProvider.UtcNow;
-                entity.CreatedBy = _currentUser.UserId?.Value.ToString();
+                entity.CreatedBy = _currentUser.AccountId?.Value.ToString();
             }
 
             if (entry.State is EntityState.Added or EntityState.Modified)
             {
                 entity.LastModifiedAtUtc = _dateTimeProvider.UtcNow;
-                entity.LastModifiedBy = _currentUser.UserId?.Value.ToString();
+                entity.LastModifiedBy = _currentUser.AccountId?.Value.ToString();
             }
         }
     }

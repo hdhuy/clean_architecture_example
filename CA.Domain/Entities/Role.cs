@@ -5,7 +5,7 @@ namespace CA.Domain.Entities;
 public sealed class Role : AuditableEntity<Guid>
 {
     private readonly List<string> _permissionCodes = [];
-    private readonly List<UserRole> _userRoles = [];
+    private readonly List<AccountRole> _accountRoles = [];
 
     private Role()
         : base(Guid.Empty)
@@ -32,5 +32,5 @@ public sealed class Role : AuditableEntity<Guid>
 
     public IReadOnlyCollection<string> PermissionCodes => _permissionCodes.AsReadOnly();
 
-    public IReadOnlyCollection<UserRole> UserRoles => _userRoles.AsReadOnly();
+    public IReadOnlyCollection<AccountRole> AccountRoles => _accountRoles.AsReadOnly();
 }

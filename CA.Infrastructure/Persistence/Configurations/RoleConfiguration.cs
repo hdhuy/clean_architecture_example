@@ -25,6 +25,6 @@ public sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
             .HasColumnName("permission_codes")
             .HasColumnType("jsonb");
 
-        builder.Metadata.FindNavigation(nameof(Role.UserRoles))?.SetPropertyAccessMode(PropertyAccessMode.Field);
+        builder.Metadata.FindNavigation(nameof(Role.AccountRoles))?.SetPropertyAccessMode(PropertyAccessMode.Field);
     }
 }

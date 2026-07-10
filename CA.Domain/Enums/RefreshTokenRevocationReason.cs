@@ -1,6 +1,6 @@
 namespace CA.Domain.Enums;
 
-public enum RefreshTokenRevocationReason
+public enum RefreshTokenRevocationReason : byte
 {
     Rotated = 1,
     Reused = 2,

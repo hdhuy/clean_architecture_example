@@ -6,20 +6,20 @@ using CA.Domain.ValueObjects;
 
 namespace CA.Domain.Entities;
 
-public sealed class User : AuditableEntity<UserId>, IAggregateRoot
+public sealed class Account : AuditableEntity<AccountId>, IAggregateRoot
 {
-    private readonly List<UserRole> _userRoles = [];
+    private readonly List<AccountRole> _accountRoles = [];
     private readonly List<RefreshToken> _refreshTokens = [];
 
-    private User()
-        : base(new UserId(Guid.Empty))
+    private Account()
+        : base(new AccountId(Guid.Empty))
     {
         Email = Email.Create("placeholder@example.com");
         DisplayName = string.Empty;
         PasswordHash = string.Empty;
     }
 
-    private User(UserId id, Email email, string displayName, string passwordHash, bool emailVerified)
+    private Account(AccountId id, Email email, string displayName, string passwordHash, bool emailVerified)
         : base(id)
     {
         Email = email;
@@ -33,6 +33,8 @@ public sealed class User : AuditableEntity<UserId>, IAggregateRoot
 
     public string DisplayName { get; private set; }
 
+    public string? AvatarUrl { get; private set; }
+
     public bool IsDeleted { get; private set; }
 
     public string PasswordHash { get; private set; }
@@ -41,18 +43,18 @@ public sealed class User : AuditableEntity<UserId>, IAggregateRoot
 
     public bool EmailVerified { get; private set; }
 
-    public int AccessFailedCount { get; private set; }
+    public short AccessFailedCount { get; private set; }
 
     public DateTime? LockedUntilUtc { get; private set; }
 
     public DateTime? LastLoginAtUtc { get; private set; }
 
-    public IReadOnlyCollection<UserRole> UserRoles => _userRoles.AsReadOnly();
+    public IReadOnlyCollection<AccountRole> AccountRoles => _accountRoles.AsReadOnly();
 
     public IReadOnlyCollection<RefreshToken> RefreshTokens => _refreshTokens.AsReadOnly();
 
-    public static User Create(Email email, string displayName, string passwordHash, bool emailVerified = false)
-        => new(UserId.New(), email, displayName, passwordHash, emailVerified);
+    public static Account Create(Email email, string displayName, string passwordHash, bool emailVerified = false)
+        => new(AccountId.New(), email, displayName, passwordHash, emailVerified);
 
     public bool IsLocked(DateTime utcNow) => LockedUntilUtc is not null && LockedUntilUtc > utcNow;
 
@@ -74,7 +76,7 @@ public sealed class User : AuditableEntity<UserId>, IAggregateRoot
         AccessFailedCount = 0;
         LockedUntilUtc = null;
         LastLoginAtUtc = utcNow;
-        RaiseDomainEvent(new UserLoggedInDomainEvent(Id, Email.Value, ipAddress, utcNow));
+        RaiseDomainEvent(new AccountLoggedInDomainEvent(Id, Email.Value, ipAddress, utcNow));
     }
 
     public void VerifyEmail()
@@ -86,14 +88,14 @@ public sealed class User : AuditableEntity<UserId>, IAggregateRoot
     public void AddRefreshToken(RefreshToken refreshToken) => _refreshTokens.Add(refreshToken);
 
     public IEnumerable<string> GetRoleNames()
-        => UserRoles
-            .Select(userRole => userRole.Role?.Name)
+        => AccountRoles
+            .Select(accountRole => accountRole.Role?.Name)
             .Where(role => !string.IsNullOrWhiteSpace(role))
             .Select(role => role!);
 
     public IEnumerable<string> GetPermissionCodes()
-        => UserRoles
-            .Select(userRole => userRole.Role)
+        => AccountRoles
+            .Select(accountRole => accountRole.Role)
             .Where(role => role is not null)
             .SelectMany(role => role!.PermissionCodes)
             .Distinct(StringComparer.OrdinalIgnoreCase);

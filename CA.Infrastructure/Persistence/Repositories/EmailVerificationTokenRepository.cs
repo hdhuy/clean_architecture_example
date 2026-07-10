@@ -15,7 +15,7 @@ public sealed class EmailVerificationTokenRepository : IEmailVerificationTokenRe
 
     public Task<EmailVerificationToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default)
         => _context.EmailVerificationTokens
-            .Include(token => token.User)
+            .Include(token => token.Account)
             .SingleOrDefaultAsync(token => token.TokenHash == tokenHash, cancellationToken);
 
     public void Add(EmailVerificationToken token) => _context.EmailVerificationTokens.Add(token);
