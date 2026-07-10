@@ -20,11 +20,11 @@ public sealed class JwtService : IJwtService
         _dateTimeProvider = dateTimeProvider;
     }
 
-    public TokenPair GenerateAccessToken(Account account)
+    public TokenPair GenerateAccessToken(Account account, AccountAuthorizationData authorizationData)
     {
         var expiresAtUtc = _dateTimeProvider.UtcNow.AddMinutes(_options.AccessTokenMinutesToLive);
         var signingCredentials = CreateSigningCredentials();
-        var claims = CreateClaims(account);
+        var claims = CreateClaims(account, authorizationData);
 
         var token = new JwtSecurityToken(
             issuer: _options.Issuer,
@@ -48,7 +48,7 @@ public sealed class JwtService : IJwtService
         return new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
     }
 
-    private static IEnumerable<Claim> CreateClaims(Account account)
+    private static IEnumerable<Claim> CreateClaims(Account account, AccountAuthorizationData authorizationData)
     {
         yield return new Claim(JwtRegisteredClaimNames.Sub, account.Id.Value.ToString());
         yield return new Claim(JwtRegisteredClaimNames.Email, account.Email.Value);
@@ -56,12 +56,12 @@ public sealed class JwtService : IJwtService
         yield return new Claim(ClaimTypes.NameIdentifier, account.Id.Value.ToString());
         yield return new Claim(ClaimTypes.Email, account.Email.Value);
 
-        foreach (var role in account.GetRoleNames())
+        foreach (var role in authorizationData.RoleNames)
         {
             yield return new Claim(ClaimTypes.Role, role);
         }
 
-        foreach (var permission in account.GetPermissionCodes())
+        foreach (var permission in authorizationData.PermissionCodes)
         {
             yield return new Claim("permission", permission);
         }

@@ -77,7 +77,8 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, Result<L
             return Result<LoginResponse>.Failure(InvalidCredentials);
         }
 
-        var jwt = _jwtService.GenerateAccessToken(account);
+        var authorizationData = await _accounts.GetAuthorizationDataAsync(account.Id, cancellationToken).ConfigureAwait(false);
+        var jwt = _jwtService.GenerateAccessToken(account, authorizationData);
         var refreshToken = CreateRefreshToken(account, request.IpAddress);
 
         account.RecordSuccessfulLogin(_dateTimeProvider.UtcNow, request.IpAddress);

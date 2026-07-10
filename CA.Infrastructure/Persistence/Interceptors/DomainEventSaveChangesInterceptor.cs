@@ -45,13 +45,14 @@ public sealed class DomainEventSaveChangesInterceptor : SaveChangesInterceptor
 
         foreach (var entity in entities)
         {
-            foreach (var domainEvent in entity.DomainEvents.ToArray())
-            {
-                _logger.LogInformation("Domain event raised: {DomainEvent}", domainEvent.GetType().Name);
-                await PublishDomainEvent(domainEvent, cancellationToken).ConfigureAwait(false);
-            }
+            var events = entity.DomainEvents.ToArray();
 
             entity.ClearDomainEvents();
+
+            foreach (var e in events)
+            {
+                await PublishDomainEvent(e, cancellationToken);
+            }
         }
     }
 

@@ -81,7 +81,8 @@ public sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCom
 
         account.AddRefreshToken(newRefreshToken);
 
-        var jwt = _jwtService.GenerateAccessToken(account);
+        var authorizationData = await _accounts.GetAuthorizationDataAsync(account.Id, cancellationToken).ConfigureAwait(false);
+        var jwt = _jwtService.GenerateAccessToken(account, authorizationData);
         await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result<RefreshTokenResponse>.Success(new RefreshTokenResponse(
