@@ -1,5 +1,5 @@
 namespace CA.Application.Abstractions.Messaging;
 
-public interface ICommand<TResult>
+public interface ICommand<out TResult>
 {
 }

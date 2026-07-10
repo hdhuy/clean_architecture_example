@@ -1,5 +1,5 @@
 namespace CA.Application.Abstractions.Messaging;
 
-public interface IQuery<TResult>
+public interface IQuery<out TResult>
 {
 }

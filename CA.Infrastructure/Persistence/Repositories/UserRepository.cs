@@ -15,23 +15,26 @@ public sealed class UserRepository : IUserRepository
     }
 
     public Task<User?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default)
-        => BaseQuery()
+        => WithRoles()
             .SingleOrDefaultAsync(user => user.Email.NormalizedValue == email.NormalizedValue, cancellationToken);
 
     public Task<User?> GetByRefreshTokenHashAsync(string refreshTokenHash, CancellationToken cancellationToken = default)
-        => BaseQuery()
+        => WithRolesAndRefreshTokens()
             .SingleOrDefaultAsync(
                 user => user.RefreshTokens.Any(refreshToken => refreshToken.TokenHash == refreshTokenHash),
                 cancellationToken);
 
     public Task<User?> GetByIdAsync(UserId userId, CancellationToken cancellationToken = default)
-        => BaseQuery().SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
+        => WithRoles().SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
 
     public void Add(User user) => _context.Users.Add(user);
 
-    private IQueryable<User> BaseQuery()
+    private IQueryable<User> WithRoles()
         => _context.Users
             .Include(user => user.UserRoles)
-            .ThenInclude(userRole => userRole.Role)
+            .ThenInclude(userRole => userRole.Role);
+
+    private IQueryable<User> WithRolesAndRefreshTokens()
+        => WithRoles()
             .Include(user => user.RefreshTokens);
 }

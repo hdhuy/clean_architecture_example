@@ -15,7 +15,7 @@ public sealed class TransactionBehavior<TRequest, TResponse> : IApplicationPipel
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
-        if (!typeof(TRequest).Name.EndsWith("Command", StringComparison.Ordinal))
+        if (request is not ICommand<TResponse>)
         {
             return await next(cancellationToken).ConfigureAwait(false);
         }
